@@ -8,3 +8,6 @@
 mod clions_island_01;
 pub mod clions_mockup_island;
 pub use clions_island_01::ClionsIsland01;
+
+mod clions_island_03;
+pub use clions_island_03::ClionsIsland03;
