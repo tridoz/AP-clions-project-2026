@@ -8,3 +8,7 @@ geometry = {workspace = true}
 clues = {workspace = true}
 shared= {workspace = true}
 wind = {workspace = true}
+messages = {workspace = true}
+views = { workspace = true }
+islandtrait = { workspace = true }
+crossbeam-channel = "0.5"
