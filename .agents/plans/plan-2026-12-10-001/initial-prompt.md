@@ -1,0 +1,1 @@
+Hello. I'd like to recieve some feedback stricly on the "new" funciton, before I continue implementing the other fucntions (disregard the fact that there might be parts of code that don't complie or contain mistakes, as I have yet to finish writing the code). Do you think the way I decided to handle clue weakening, is okay? (Do not generate any code)
