@@ -1,0 +1,1 @@
+move all references of the common code in the cargo.toml files to rev 700e59a (should be the latest pushed on main, adding messages support right?) explain briefly the messages API and enum. then run cargo test to ensure nothing breaks, otherwise point it out
