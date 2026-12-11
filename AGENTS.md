@@ -13,3 +13,10 @@ Implementation notes:
 - Every public item carries a doc comment that says what it guarantees.
 - Make atomic, conventional commits.
 - Before committing, `cargo fmt --all` must pass. If it does not pass, and the latest commit is not authored by the current user, make a single commit: `style: format code`.
+
+
+**resources**
+
+- https://github.com/tridoz/AP-clions-project-2026 | our working repo, read and write if asked by user
+- https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026 | the common library, READ ONLY
+- https://github.com/SharedCode-UniTn-AP-2026/AP-archipelago-protocol | the up to date common protocol file, READ ONLY
