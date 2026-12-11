@@ -3,33 +3,48 @@ use islandtrait::island::{HistoryResponse, Island, IslandInit, IslandResponse, M
 use islandtrait::types::{Clue, Round, ShipId};
 use std::collections::BTreeMap;
 
+#[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
 struct Progress {
-    ship_id: ShipId,
-    is_moored: bool,
-    island_answer: usize,
-    wait_rounds: u32,
+    received_clues: usize, //to index self.clues[recieved]
+    cooldown_ends_at: Round,
 }
 
-struct Visit {
+#[derive(Clone, Copy)]
+struct Berth {
     ship: ShipId,
     moored_at: Round,
-    clue_given: bool,
+    gave_clue_this_visit: bool, // only one clue per visit
 }
 
 //DANTE CAMPIDELLI
 ///Key features of this island:
 ///  - only 1 berth at a time
+///  - only 1 clue given per visit
 ///  - clue timer does NOT reset after leaving the island
-///  - gives stronger clues as time passes, up to 5 clues given until `has_more_to_offer` is false
+///  - gives stronger clues as time passes, up to 5 clues given
 ///  - can re-moor even after the ship obtained all clues
 ///  - offers `ask_history`.
 pub struct ClionsIsland03 {
     clues: Vec<Clue>,
-    berth: Option<Visit>,
+    berth: Option<Berth>,
+    history: BTreeMap<ShipId, Vec<Round>>,
+    memory: BTreeMap<ShipId, Progress>,
     round: Round,
+    clue_cooldown: u32,
+}
+
+impl ClionsIsland03 {
+    /// the berth, checks who's moored
+    fn berth_of(&self, ship: ShipId) -> Option<Berth> {
+        match self.berth {
+            Some(berth) if berth.ship == ship => Some(berth),
+            _ => None, //should satify clippy, if not -> self.berth.filter(|berth| berth.ship == ship)
+        }
+    }
 }
 
 fn largest_ok(clue: Clue, map_rad: u32, cap: u32) -> Option<u32> {
+    // clippy suggests using find, but this should work fine as well
     for n in (1..=cap).rev() {
         if clue.weaken(map_rad, n).is_ok() {
             return Some(n);
@@ -37,6 +52,7 @@ fn largest_ok(clue: Clue, map_rad: u32, cap: u32) -> Option<u32> {
     }
     None
 }
+
 /// How clues get weakened based on their nature
 fn max_weakening(clue: Clue, map_rad: u32) -> u32 {
     match clue {
@@ -66,10 +82,11 @@ fn build_clues(original: Clue, map_rad: u32) -> Vec<Clue> {
     let amounts = [max_amount, max_amount * 3 / 4, max_amount / 2, max_amount / 4]; //last's clue amount is 0
 
     for amount in amounts {
-        if let Ok(weakened) = original.weaken(map_rad, amount) {
-            if weakened != original && clues.last() != Some(&weakened) {
-                clues.push(weakened);
-            }
+        if let Ok(weakened) = original.weaken(map_rad, amount)
+            && (weakened != original)
+            && (clues.last() != Some(&weakened))
+        {
+            clues.push(weakened);
         }
     }
 
@@ -88,20 +105,44 @@ impl Island for ClionsIsland03 {
         Self {
             clues: build_clues(original, map_radius),
             berth: None,
+            history: BTreeMap::new(),
+            memory: BTreeMap::new(),
             round: 1,
+            clue_cooldown: (map_radius / 2).max(1),
         }
     }
 
-    fn can_moor(&self, _ship: ShipId) -> MoorResponse {
-        MoorResponse::Accepted
+    fn can_moor(&self, ship: ShipId) -> MoorResponse {
+        match self.berth {
+            Some(berth) if berth.ship == ship => MoorResponse::Refused,
+            Some(_) => MoorResponse::NoBerth,
+            None => MoorResponse::Accepted,
+        }
     }
 
-    fn is_moored(&self, _ship: ShipId) -> bool {
-        false
+    fn is_moored(&self, ship: ShipId) -> bool {
+        self.berth_of(ship).is_some()
     }
 
-    fn moor(&mut self, _ship: ShipId) {}
+    fn moor(&mut self, ship: ShipId) {
+        if self.can_moor(ship) != MoorResponse::Accepted {
+            return;
+        }
 
+        let berth = Berth {
+            ship,
+            moored_at: self.round,
+            gave_clue_this_visit: false,
+        };
+        self.berth = Some(berth);
+
+        self.history.entry(ship).or_default().push(self.round);
+    }
+
+    //if self.berth.gave_clue_this_visit {
+    //         self.memory.entry(ship).or_default().cooldown_ends_at = self.round + self.clue_cooldown;
+    //   }
+    // one clue per visit + cooldown
     fn ask_clue(&mut self, _ship: ShipId) -> IslandResponse {
         // needs to keep track of the different ships that come
         // if ship[n] history of berthing == 0 then weakened clue
@@ -120,7 +161,11 @@ impl Island for ClionsIsland03 {
         IslandResponse::NothingMore
     }
 
-    fn leave_berth(&mut self, _ship: ShipId) {}
+    fn leave_berth(&mut self, ship: ShipId) {
+        if self.is_moored(ship) {
+            self.berth = None;
+        }
+    }
 
     fn remaining_wait(&self, _ship: ShipId) -> Option<u32> {
         Some(0)
