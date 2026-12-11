@@ -1,7 +1,8 @@
 use crossbeam_channel::{Receiver, Sender};
 use geometry::{Cell, DefaultMap};
 use islandtrait::island::IslandResponse;
-use messages::messages::info_types::{Action, Delivered};
+//yet to add Delivered
+use messages::messages::info_types::{Action};
 use messages::messages::message_types::{AdmiraltyToShip, ShipToAdmiralty};
 use shared::{Params, Round, Seed, ShipId, TurnToken};
 use views::{Event, Rejection, ShipStatus, ShipView};
@@ -82,8 +83,12 @@ impl ClionsShip {
                     if let Some(mem) = &mut memory {
                         update_memory(mem, &mut tracker, &view);
                     }
-                    //for now the decision to sent is hardcoded as hold
-                    self.submit(round, token, Action::Hold);
+                    //placeholder for choosing a decision while tridoz works on brain
+                    let decision = match &memory {
+                        Some(mem) => decide(mem, &tracker),
+                        None => Decision::Hold,
+                    };
+                    self.submit(round, token, to_action(decision));
                 }
                 AdmiraltyToShip::RoundResult { events, .. } => {
                     if let Some(mem) = &mut memory {
@@ -148,4 +153,20 @@ fn read_events(memory: &mut ShipMemory, events: &[Event]) {
             _ => {}
         }
     }
+}
+
+//converts internal decision to protocol standard action
+fn to_action(decision: Decision) -> Action {
+    match decision {
+        Decision::Move(cell) => Action::Move { to: cell },
+        Decision::Moor(island) => Action::Moor { island },
+        Decision::AskClue => Action::AskClue,
+        Decision::Bombard(ship) => Action::Bombard { target: ship },
+        Decision::Declare => Action::Declare,
+        Decision::Hold => Action::Hold,
+    }
+}
+//for now the decision is always hold, placeholder
+fn decide(_memory: &ShipMemory, _tracker: &Tracker) -> Decision {
+    Decision::Hold
 }
