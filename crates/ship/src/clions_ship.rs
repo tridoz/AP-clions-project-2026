@@ -11,7 +11,7 @@ use crate::ship_memory::ShipMemory;
 use crate::tracker::Tracker;
 
 
-    //these 4 are fixed throught the entire game
+//these 4 are fixed throught the entire game
 struct GameConfig {
     id: ShipId,
     params: Params,
@@ -19,8 +19,8 @@ struct GameConfig {
     weather_seed: Seed,
 }
 
-    //these are volatile during the game
-struct RoundState{
+//these are volatile during the game
+struct ShipState{
     memory: ShipMemory,
     tracker: Tracker,
     hostiles: Vec<Cell>,
@@ -43,7 +43,7 @@ impl ClionsShip {
     }
 
     pub fn run(&mut self) {
-        //first message => temporary msg
+        //wait for first message
         let Ok(msg) = self.rx.recv() else {
             return;
         };
@@ -63,15 +63,32 @@ impl ClionsShip {
             },
             _ => return,
         };
+        
+        //initializing an instance of ship_memory struct
+        let mut memory: Option<ShipMemory> = None;
+
         //game loop, routes each incoming message
         while let Ok(msg) = self.rx.recv() {
             match msg {
                 AdmiraltyToShip::GameOver { .. } => return,
-                AdmiraltyToShip::RoundOpen { round, token, .. } => {
-                    //for now only sends hold
+                AdmiraltyToShip::RoundOpen { round, token, view, .. } => {
+                    //on first round creates the memory
+                    if memory.is_none() {
+                        memory = create_memory(&view);
+                    }
+                    //and on all rounds updates it
+                    if let Some(mem) = &mut memory {
+                        update_memory(mem, &view);
+                    }
+                    //for now the decision to sent is hardcoded as hold
                     self.submit(round, token, Action::Hold);
                 }
-                AdmiraltyToShip::RoundResult { .. } | AdmiraltyToShip::Welcome { .. } => {}
+                AdmiraltyToShip::RoundResult { events, .. } => {
+                    if let Some(mem) = &mut memory {
+                        read_events(mem, &events);
+                    }
+                }
+                AdmiraltyToShip::Welcome { .. } => {}
             }
         }
     }
@@ -83,4 +100,46 @@ impl ClionsShip {
         let _ = self.tx.try_send(msg);
     }
 
+}
+
+
+//only first round, builds memory
+fn create_memory(view: &ShipView) -> Option<ShipMemory> {
+    match view.ship_status {
+        ShipStatus::Afloat { position, hull, .. } => Some(ShipMemory::new(position, hull)),
+        ShipStatus::Sunk { .. } => None,
+    }
+}
+
+//updates the memory according to ship_memory.rs structure
+fn update_memory(memory: &mut ShipMemory, view: &ShipView) {
+    //if the ship is still alive match from shipview
+    let (position, hull, moored, owned_clues) = match &view.ship_status {
+        ShipStatus::Afloat { position, hull, moored, owned_clues, .. } => (position, hull, moored, owned_clues),
+        ShipStatus::Sunk { .. } => return,
+    };
+    //and pass them to the functions in ship_memory.rs
+    memory.set_position(*position);
+    memory.set_hull(*hull);
+    if !*moored {
+        memory.set_moored_island(None);
+    }
+    for &clue in owned_clues {
+        memory.add_clue(clue);
+    }
+}
+
+fn read_events(memory: &mut ShipMemory, events: &[Event]) {
+    for event in events {
+        match event {
+            Event::Moored { island } => memory.set_moored_island(Some(*island)),
+            Event::Answered {
+                island,
+                //only when the full clue is recived (island sends NothingMore)
+                //we can add it to visited_islands list
+                answer: IslandResponse::NothingMore,
+            } => memory.add_visited_islands(*island),
+            _ => {}
+        }
+    }
 }
