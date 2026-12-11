@@ -1,0 +1,15 @@
+[package]
+name = "clions-admiralty"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+messages = { workspace = true }
+views = { workspace = true }
+geometry = { workspace = true }
+shared = { workspace = true }
+clues = { workspace = true }
+ship_trait = { workspace = true }
+
+[dev-dependencies]
+clions-ship = { path = "../ship" }
