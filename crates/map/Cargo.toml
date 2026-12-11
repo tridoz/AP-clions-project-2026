@@ -1,0 +1,14 @@
+[package]
+name = "clions-map"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+geometry = { workspace = true }
+clues = { workspace = true }
+shared = { workspace = true }
+islandtrait = { workspace = true }
+wind = { workspace = true }
+crossbeam-channel = "0.5"
+rand = "0.10.5"
+rand_chacha = "0.10.0"

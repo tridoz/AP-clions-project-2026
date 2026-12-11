@@ -5,7 +5,8 @@ use crate::rendering::colors;
 use crate::rendering::hexagon_renderer::HexagonRenderer;
 use crate::rendering::renderer::Renderer;
 
-use clions_ship::magi_system::path_finding::MovementStep;
+use clions_map::clions_map::ClionsMap;
+use clions_map::path_finding::*;
 
 use sdl3::pixels::Color;
 use sdl3::rect::Point;
@@ -109,6 +110,26 @@ impl MapView {
             self.renderer.clear();
             self.draw_map(map)?;
             self.draw_path_overlay(path)?;
+            self.renderer.present();
+        }
+
+        Ok(())
+    }
+
+    pub fn draw_only_map(&mut self, map: &impl Map) -> Result<(), String> {
+        self.input.running = true;
+
+        while self.input.running {
+            for event in self.event_pump.poll_iter() {
+                self.input.handle_event(&event);
+            }
+
+            if !self.input.running {
+                break;
+            }
+
+            self.renderer.clear();
+            self.draw_map(map)?;
             self.renderer.present();
         }
 
@@ -252,14 +273,11 @@ impl MapView {
 }
 
 #[cfg(test)]
-
 mod tests {
-
     use super::*;
-    use clions_ship::magi_system::path_finding::*;
 
     #[test]
-    fn test_map_view() {
+    fn test_map_view_path() {
         let mut view = match MapView::new() {
             Ok(view) => view,
             Err(error) => {
@@ -268,9 +286,9 @@ mod tests {
             }
         };
 
-        let map = generate_test_map(12);
+        let map = generate_test_map(12, 40);
 
-        let paths = clions_ship::magi_system::path_finding::test_find_path(&map);
+        let paths = test_find_path(&map);
 
         for path in paths {
             let res = view.draw_path(&map, &path);
@@ -278,6 +296,23 @@ mod tests {
             if res.is_err() {
                 println!("{}", res.err().unwrap());
             }
+        }
+    }
+
+    #[test]
+    fn test_map_view_custom_map() {
+        let mut view = match MapView::new() {
+            Ok(view) => view,
+            Err(error) => {
+                println!("Unable to create MapView: {error}");
+                return;
+            }
+        };
+
+        for i in 10..100 {
+            let map = ClionsMap::try_new(12, i).unwrap();
+            println!("Testing seed {}", i);
+            let res = view.draw_only_map(&map);
         }
     }
 }

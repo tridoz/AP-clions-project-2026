@@ -27,6 +27,17 @@
             }
         },
         {
+            "name": "Debug unit tests in library 'clions_map'",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "test",
+                    "--package=clions-map"
+                ]
+            }
+        },
+        {
             "name": "Debug executable 'pAp-clions-project-2026'",
             "type": "lldb",
             "request": "launch",

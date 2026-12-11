@@ -12,4 +12,6 @@ messages = { workspace = true }
 views = { workspace = true }
 islandtrait = { workspace = true }
 ship_trait = { workspace = true }
+
+clions-map = { path = "../map" }
 crossbeam-channel = "0.5"

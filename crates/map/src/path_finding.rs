@@ -1,9 +1,12 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
-use geometry::{Cell, DefaultMap, Direction, Map, Terrain};
+use geometry::{Cell, Direction, Map, Terrain};
+
 use shared::IslandId;
 use wind::wind_at;
+
+use crate::clions_map::ClionsMap;
 
 const DIRECTIONS: [Direction; 6] = [
     Direction::East,
@@ -36,47 +39,8 @@ fn opposite(direction: Direction) -> Direction {
 }
 
 //Generates a map containing eight test islands.
-pub fn generate_test_map(radius: u32) -> DefaultMap {
-    let center = Cell { q: 0, r: 0 };
-
-    let island_centers = [
-        Cell { q: 0, r: -8 },
-        Cell { q: 4, r: -4 },
-        Cell { q: 8, r: 0 },
-        Cell { q: 4, r: 4 },
-        Cell { q: 0, r: 8 },
-        Cell { q: -4, r: 4 },
-        Cell { q: -8, r: 0 },
-        Cell { q: -4, r: -4 },
-    ];
-
-    let cells = center
-        .disc(radius)
-        .map(|cell| {
-            let island = island_centers
-                .iter()
-                .position(|&island_center| cell.distance(island_center) <= 1);
-
-            let terrain = if let Some(id) = island {
-                Terrain::Island(IslandId(id as u8))
-            } else if island_centers
-                .iter()
-                .any(|&island_center| cell.distance(island_center) <= 2)
-            {
-                Terrain::Clear
-            } else {
-                match (cell.q * 7 + cell.r * 11).rem_euclid(5) {
-                    0 => Terrain::Rock,
-                    1 => Terrain::Cliff,
-                    _ => Terrain::Clear,
-                }
-            };
-
-            (cell, terrain)
-        })
-        .collect::<Vec<_>>();
-
-    DefaultMap::try_new(radius, cells).unwrap()
+pub fn generate_test_map(radius: u32, seed: u64) -> ClionsMap {
+    ClionsMap::try_new(radius, seed).unwrap()
 }
 
 //Groups map cells by their island ID.
@@ -95,7 +59,7 @@ fn find_islands(map: &impl Map) -> HashMap<IslandId, Vec<Cell>> {
 }
 
 //Finds a path from the starting cell to each island using A*.
-pub fn test_find_path(map: &DefaultMap) -> Vec<Vec<MovementStep>> {
+pub fn test_find_path(map: &ClionsMap) -> Vec<Vec<MovementStep>> {
     let islands = find_islands(map);
 
     let start = Cell { q: 0, r: 0 }
