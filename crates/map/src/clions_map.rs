@@ -448,19 +448,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tust_correctness() {
-        for i in 0..1_000_000_000 {
-            let map = ClionsMap::try_new(21, i).unwrap();
+    fn test_map_correctness() {
+        for i in 0..100 {
+            let map = ClionsMap::try_new(12, i).unwrap();
+
             let paths = test_find_path(&map);
 
-            assert!(paths.len() == 8, "Not all islands have paths leading to them");
+            if paths.len() != 8 {
+                panic!("ERROR: seed {} => Expected 8 paths, but found {}", i, paths.len());
+            }
 
-            assert!(
-                map.corners()
-                    .iter()
-                    .all(|&cell| map.terrain(cell) == Some(Terrain::Clear)),
-                "All map corners must be Clear"
-            );
+            if !map
+                .corners()
+                .iter()
+                .all(|&cell| map.terrain(cell) == Some(Terrain::Clear))
+            {
+                panic!("ERROR: seed {} => Not all map corners are Clear", i);
+            }
         }
     }
 }

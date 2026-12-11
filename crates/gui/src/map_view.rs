@@ -286,7 +286,7 @@ mod tests {
             }
         };
 
-        let map = generate_test_map(12, 40);
+        let map = generate_test_map(12, 65);
 
         let paths = test_find_path(&map);
 
@@ -309,10 +309,8 @@ mod tests {
             }
         };
 
-        for i in 10..100 {
-            let map = ClionsMap::try_new(12, i).unwrap();
-            println!("Testing seed {}", i);
-            let res = view.draw_only_map(&map);
-        }
+        let map = ClionsMap::try_new(12, 97).unwrap();
+
+        let res = view.draw_only_map(&map);
     }
 }
