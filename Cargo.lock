@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "ap-2026-common-code-clues"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-geometry",
 ]
@@ -13,7 +13,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-geometry"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-shared",
  "thiserror",
@@ -22,7 +22,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-islandtrait"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-shared",
@@ -31,7 +31,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-messages"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-geometry",
@@ -43,12 +43,22 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-shared"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+
+[[package]]
+name = "ap-2026-common-code-shiptrait"
+version = "0.1.0"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
+dependencies = [
+ "ap-2026-common-code-geometry",
+ "ap-2026-common-code-messages",
+ "crossbeam-channel",
+]
 
 [[package]]
 name = "ap-2026-common-code-views"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-clues",
  "ap-2026-common-code-geometry",
@@ -59,7 +69,7 @@ dependencies = [
 [[package]]
 name = "ap-2026-common-code-wind"
 version = "0.1.0"
-source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=700e59a#700e59a213347cf6a1c1140a41f50528e492b351"
+source = "git+https://github.com/SharedCode-UniTn-AP-2026/Common_Code-AP_2026?rev=db59aa3#db59aa359209a9a0e18d5054cbc2588ff7421056"
 dependencies = [
  "ap-2026-common-code-geometry",
  "ap-2026-common-code-shared",
@@ -119,6 +129,7 @@ dependencies = [
  "ap-2026-common-code-islandtrait",
  "ap-2026-common-code-messages",
  "ap-2026-common-code-shared",
+ "ap-2026-common-code-shiptrait",
  "ap-2026-common-code-views",
  "ap-2026-common-code-wind",
  "crossbeam-channel",
@@ -126,9 +137,9 @@ dependencies = [
 
 [[package]]
 name = "cpufeatures"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
 dependencies = [
  "libc",
 ]
@@ -202,9 +213,9 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rand"
-version = "0.10.4"
+version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
 dependencies = [
  "chacha20",
  "getrandom",

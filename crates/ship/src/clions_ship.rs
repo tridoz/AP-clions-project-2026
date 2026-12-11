@@ -2,15 +2,17 @@ use crossbeam_channel::{Receiver, Sender};
 use geometry::{Cell, DefaultMap};
 use islandtrait::island::IslandResponse;
 //yet to add Delivered
-use messages::messages::info_types::{Action};
+use messages::harness_prelude::{CommsOutcome, ShipChannelManager, ShipMessageManager};
+use messages::messages::info_types::Action;
 use messages::messages::message_types::{AdmiraltyToShip, ShipToAdmiralty};
 use shared::{Params, Round, Seed, ShipId, TurnToken};
+use ship_trait::ship_trait;
+
 use views::{Event, Rejection, ShipStatus, ShipView};
 
 use crate::decision::Decision;
 use crate::ship_memory::ShipMemory;
 use crate::tracker::Tracker;
-
 
 //these 4 are fixed throught the entire game
 struct GameConfig {
@@ -21,7 +23,7 @@ struct GameConfig {
 }
 
 //these are volatile during the game
-struct ShipState{
+struct ShipState {
     memory: ShipMemory,
     tracker: Tracker,
     hostiles: Vec<Cell>,
@@ -30,24 +32,39 @@ struct ShipState{
 
 //while shipTrait is still missing from common code we make the struct ourselves
 pub struct ClionsShip {
-    rx: Receiver<AdmiraltyToShip<DefaultMap>>,
-    tx: Sender<ShipToAdmiralty>,
+    channels: ShipChannelManager<DefaultMap>,
 }
 
-
-
-
 impl ClionsShip {
+    //for sending outbound messages.
+    fn submit(&self, round: Round, token: TurnToken, action: Action) {
+        let msg = ShipToAdmiralty::Submit {
+            round,
+            token,
+            action,
+            outbox: Vec::new(),
+        };
+
+        let _ = self.channels.send_to_admiralty(msg);
+    }
+}
+
+impl ship_trait::ShipTrait<DefaultMap> for ClionsShip {
     //initializing the ship, populating the struct with the passed channels endpoints
-    pub fn new(rx: Receiver<AdmiraltyToShip<DefaultMap>>, tx: Sender<ShipToAdmiralty>) -> Self {
-        Self { rx, tx }
+    fn new(channels: ShipChannelManager<DefaultMap>) -> Self {
+        Self { channels }
     }
 
-    pub fn run(&mut self) {
+    fn run(&mut self) {
         //wait for first message
-        let Ok(msg) = self.rx.recv() else {
-            return;
+
+        let msg = match self.channels.receive_from_admiralty() {
+            CommsOutcome::Success(Some(msg)) => msg,
+            CommsOutcome::Success(None) | CommsOutcome::Full | CommsOutcome::TimeOut | CommsOutcome::NonExistent => {
+                return;
+            }
         };
+
         //first message is always a welcome according to spec
         let config = match msg {
             AdmiraltyToShip::Welcome {
@@ -64,51 +81,48 @@ impl ClionsShip {
             },
             _ => return,
         };
-        
+
         //initializing an instance of ship_memory struct
         //and tracker
         let mut memory: Option<ShipMemory> = None;
         let mut tracker = Tracker::new(&config.map);
 
         //game loop, routes each incoming message
-        while let Ok(msg) = self.rx.recv() {
+        while let CommsOutcome::Success(Some(msg)) = self.channels.receive_from_admiralty() {
             match msg {
                 AdmiraltyToShip::GameOver { .. } => return,
+
                 AdmiraltyToShip::RoundOpen { round, token, view, .. } => {
-                    //on first round creates the memory
+                    // On first round creates the memory.
                     if memory.is_none() {
                         memory = create_memory(&view);
                     }
-                    //and on all rounds updates memory and tracker
+
+                    // Updates memory and tracker on all rounds.
                     if let Some(mem) = &mut memory {
                         update_memory(mem, &mut tracker, &view);
                     }
-                    //placeholder for choosing a decision while tridoz works on brain
+
+                    // Placeholder for choosing a decision.
                     let decision = match &memory {
                         Some(mem) => decide(mem, &tracker),
                         None => Decision::Hold,
                     };
+
                     self.submit(round, token, to_action(decision));
                 }
+
                 AdmiraltyToShip::RoundResult { events, .. } => {
                     if let Some(mem) = &mut memory {
                         read_events(mem, &events);
                     }
                 }
+
                 AdmiraltyToShip::Welcome { .. } => {}
             }
         }
     }
-
-
-    //for sending outbound messages.
-    fn submit(&self, round: Round, token: TurnToken, action: Action) {
-        let msg = ShipToAdmiralty::Submit {round, token, action, outbox: Vec::new(),};
-        let _ = self.tx.try_send(msg);
-    }
-
 }
-
 
 //only first round, builds memory
 fn create_memory(view: &ShipView) -> Option<ShipMemory> {
@@ -122,7 +136,13 @@ fn create_memory(view: &ShipView) -> Option<ShipMemory> {
 fn update_memory(memory: &mut ShipMemory, tracker: &mut Tracker, view: &ShipView) {
     //if the ship is still alive match from shipview
     let (position, hull, moored, owned_clues) = match &view.ship_status {
-        ShipStatus::Afloat { position, hull, moored, owned_clues, .. } => (position, hull, moored, owned_clues),
+        ShipStatus::Afloat {
+            position,
+            hull,
+            moored,
+            owned_clues,
+            ..
+        } => (position, hull, moored, owned_clues),
         ShipStatus::Sunk { .. } => return,
     };
     //and pass them to the functions in ship_memory.rs
