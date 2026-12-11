@@ -9,7 +9,7 @@ struct Progress {
     cooldown_ends_at: Round,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
 struct Berth {
     ship: ShipId,
     moored_at: Round,
@@ -139,26 +139,41 @@ impl Island for ClionsIsland03 {
         self.history.entry(ship).or_default().push(self.round);
     }
 
-    //if self.berth.gave_clue_this_visit {
-    //         self.memory.entry(ship).or_default().cooldown_ends_at = self.round + self.clue_cooldown;
-    //   }
-    // one clue per visit + cooldown
-    fn ask_clue(&mut self, _ship: ShipId) -> IslandResponse {
-        // needs to keep track of the different ships that come
-        // if ship[n] history of berthing == 0 then weakened clue
-        // [...]
-        //ship[n] history of berthing == 3 then full clue
-        // ship[n] history of berthing > 3 then nothing more
-        // also consider time_since_last_clue_given
-        // 1 round to ask for mooring, 1 round to ask/recieve clue, 1 to leave
-        // lets say for now there has to be r rounds (i want to make it expensive based on archipelago radius) wait in between each clue given
-        // if ship leaves the isalnd keeps track of when the ship n last receieved a clue
-        // if the ship comes back and time since last clue > r, then clue is given, if not wait
-        //aka, ship moores, ask clue, clue granted, ship does not leave, ask clue, refused. ship leaves, comes back, if waiting time is not over yet, wait, if next round asks again, refused (unless the next round in disucssion is the one where waiting time is over), ship leaves again. comes back, now the wait time is actually over, clue is given, repeat.
-        // on first ask if first visit or wait time is over -> give clue (up to 4 times, stronger clue each time untill nothing more), if not -> wait
-        //Refused is only for a second ask during the same visit,
+    // chart increments the global round first, then calls round_advance(round) with the new number
+    // round is already the current round
+    fn round_advance(&mut self, round: Round) {
+        self.round = round;
+    }
 
-        IslandResponse::NothingMore
+    /// One clue per visit; the next one only after the cooldown, which keeps
+    /// running while the ship is away.    
+    fn ask_clue(&mut self, ship: ShipId) -> IslandResponse {
+        let Some(mut berth) = self.berth_of(ship) else {
+            return IslandResponse::Refused;
+        };
+
+        let progress = self.memory.entry(ship).or_default();
+        if progress.received_clues >= self.clues.len() {
+            return IslandResponse::NothingMore;
+        }
+
+        if berth.gave_clue_this_visit {
+            return IslandResponse::Refused;
+        }
+
+        let waiting_time: u32 = progress.cooldown_ends_at.saturating_sub(self.round);
+        if waiting_time > 0 {
+            return IslandResponse::Wait(waiting_time);
+        }
+
+        let clue = self.clues[progress.received_clues];
+        progress.received_clues += 1;
+        progress.cooldown_ends_at = self.round.saturating_add(self.clue_cooldown);
+
+        berth.gave_clue_this_visit = true;
+        self.berth = Some(berth); // gave copy, put the modified version back
+
+        IslandResponse::Respond(clue)
     }
 
     fn leave_berth(&mut self, ship: ShipId) {
@@ -170,8 +185,6 @@ impl Island for ClionsIsland03 {
     fn remaining_wait(&self, _ship: ShipId) -> Option<u32> {
         Some(0)
     }
-
-    fn round_advance(&mut self, _round: Round) {}
 
     fn has_more_to_offer(&self, _ship: ShipId) -> bool {
         true
