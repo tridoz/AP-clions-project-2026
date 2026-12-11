@@ -65,7 +65,9 @@ impl ClionsShip {
         };
         
         //initializing an instance of ship_memory struct
+        //and tracker
         let mut memory: Option<ShipMemory> = None;
+        let mut tracker = Tracker::new(&config.map);
 
         //game loop, routes each incoming message
         while let Ok(msg) = self.rx.recv() {
@@ -76,9 +78,9 @@ impl ClionsShip {
                     if memory.is_none() {
                         memory = create_memory(&view);
                     }
-                    //and on all rounds updates it
+                    //and on all rounds updates memory and tracker
                     if let Some(mem) = &mut memory {
-                        update_memory(mem, &view);
+                        update_memory(mem, &mut tracker, &view);
                     }
                     //for now the decision to sent is hardcoded as hold
                     self.submit(round, token, Action::Hold);
@@ -112,7 +114,7 @@ fn create_memory(view: &ShipView) -> Option<ShipMemory> {
 }
 
 //updates the memory according to ship_memory.rs structure
-fn update_memory(memory: &mut ShipMemory, view: &ShipView) {
+fn update_memory(memory: &mut ShipMemory, tracker: &mut Tracker, view: &ShipView) {
     //if the ship is still alive match from shipview
     let (position, hull, moored, owned_clues) = match &view.ship_status {
         ShipStatus::Afloat { position, hull, moored, owned_clues, .. } => (position, hull, moored, owned_clues),
@@ -125,7 +127,11 @@ fn update_memory(memory: &mut ShipMemory, view: &ShipView) {
         memory.set_moored_island(None);
     }
     for &clue in owned_clues {
-        memory.add_clue(clue);
+        //if clue wasn't yet added to memory and tracker, do so
+        if !memory.clues().contains(&clue) {
+            memory.add_clue(clue);
+            tracker.use_clue(clue);
+        }
     }
 }
 
