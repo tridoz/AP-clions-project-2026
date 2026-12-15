@@ -1,0 +1,1 @@
+Right now, I'm pausing the development of the island. I am moving on to the developing of a fake admiralty needed to test out ship implementation. Ideally, this fake version will be propedeutic to the real admiralty we'll need for our game. Plese help me draft out the steps to develop a fake admirality, like a general picture.

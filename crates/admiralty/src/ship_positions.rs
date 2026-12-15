@@ -24,3 +24,17 @@ impl KeyedSource for ShipPositions {
         )
     }
 }
+
+impl ShipPositions{
+    // Creates an empty ship position
+    #[must_use] // if a new ship position is created, it gives error if it's not used 
+    pub fn none() -> Self {
+        Self::default()
+    }
+
+   // fills ship posiotn, one ship at a time
+    pub fn set(&mut self, ship: ShipId, position: Option<Cell>) {
+        self.positions[ship.index()] = position;
+    }
+
+}

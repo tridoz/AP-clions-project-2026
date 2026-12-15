@@ -4,3 +4,4 @@
 
 pub mod ship_positions;
 pub mod test_map;
+pub mod chart;
