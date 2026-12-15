@@ -400,6 +400,44 @@ impl ClionsMap {
 
         Err(MapError::ErrNumCell)
     }
+
+    pub fn try_new_cells(radius: u32, cells: impl IntoIterator<Item = (Cell, Terrain)>) -> Result<Self, MapError> {
+        if radius > (i32::MAX / 2) as u32 {
+            // prevents overflow in start(), where operations like R - q can reach 2 * R
+            return Err(MapError::ErrRadius);
+        }
+
+        let mut terrain: Vec<_> = cells.into_iter().collect();
+        //the formula for the expected len is: (3 * radius * (radius + 1) + 1) as usize;
+        let expected_len = radius
+            .checked_add(1)
+            .and_then(|n| n.checked_mul(radius))
+            .and_then(|n| n.checked_mul(3))
+            .and_then(|n| n.checked_add(1))
+            .ok_or(MapError::ErrRadius)? as usize;
+
+        if terrain.len() != expected_len {
+            return Err(MapError::ErrNumCell);
+        }
+
+        terrain.sort_by_key(|(cell, _)| (cell.q, cell.r));
+
+        if Self::check_duplicates(&terrain) {
+            return Err(MapError::ErrCellDup);
+        }
+
+        if Self::check_out_of_map(&terrain, radius) {
+            return Err(MapError::ErrCellOut);
+        }
+
+        let starts = Self::start(radius);
+
+        Ok(Self {
+            radius,
+            starts,
+            terrain,
+        })
+    }
 }
 
 impl Map for ClionsMap {
@@ -452,7 +490,7 @@ mod tests {
         for i in 0..100 {
             let map = ClionsMap::try_new(12, i).unwrap();
 
-            let paths = test_find_path(&map);
+            let paths = test_find_path(map.corners()[0], &map);
 
             if paths.len() != 8 {
                 panic!("ERROR: seed {} => Expected 8 paths, but found {}", i, paths.len());

@@ -288,9 +288,9 @@ mod tests {
 
         let map = generate_test_map(12, 65);
 
-        let paths = test_find_path(&map);
+        let paths = test_find_path(map.corners()[0], &map);
 
-        for path in paths {
+        for (_, path) in paths {
             let res = view.draw_path(&map, &path);
 
             if res.is_err() {

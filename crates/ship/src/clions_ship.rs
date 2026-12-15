@@ -1,6 +1,6 @@
-use crossbeam_channel::{Receiver, Sender};
-use geometry::{Cell, DefaultMap};
+use geometry::Cell;
 use islandtrait::island::IslandResponse;
+
 //yet to add Delivered
 use messages::harness_prelude::{CommsOutcome, ShipChannelManager, ShipMessageManager};
 use messages::messages::info_types::Action;
@@ -8,17 +8,22 @@ use messages::messages::message_types::{AdmiraltyToShip, ShipToAdmiralty};
 use shared::{Params, Round, Seed, ShipId, TurnToken};
 use ship_trait::ship_trait;
 
+use clions_map::clions_map::ClionsMap;
+
 use views::{Event, Rejection, ShipStatus, ShipView};
 
 use crate::decision::Decision;
 use crate::ship_memory::ShipMemory;
 use crate::tracker::Tracker;
 
+use crate::magi_system::controller::Controller;
+
 //these 4 are fixed throught the entire game
+#[derive(Clone)]
 struct GameConfig {
     id: ShipId,
     params: Params,
-    map: DefaultMap,
+    map: ClionsMap,
     weather_seed: Seed,
 }
 
@@ -32,7 +37,10 @@ struct ShipState {
 
 //while shipTrait is still missing from common code we make the struct ourselves
 pub struct ClionsShip {
-    channels: ShipChannelManager<DefaultMap>,
+    channels: ShipChannelManager<ClionsMap>,
+    memory: Option<ShipMemory>,
+    controller: Controller,
+    configs: Option<GameConfig>,
 }
 
 impl ClionsShip {
@@ -49,10 +57,15 @@ impl ClionsShip {
     }
 }
 
-impl ship_trait::ShipTrait<DefaultMap> for ClionsShip {
+impl ship_trait::ShipTrait<ClionsMap> for ClionsShip {
     //initializing the ship, populating the struct with the passed channels endpoints
-    fn new(channels: ShipChannelManager<DefaultMap>) -> Self {
-        Self { channels }
+    fn new(channels: ShipChannelManager<ClionsMap>) -> Self {
+        return Self {
+            channels: channels,
+            memory: None,
+            controller: Controller::new(),
+            configs: None,
+        };
     }
 
     fn run(&mut self) {
@@ -82,10 +95,11 @@ impl ship_trait::ShipTrait<DefaultMap> for ClionsShip {
             _ => return,
         };
 
+        self.configs = Some(config);
+
         //initializing an instance of ship_memory struct
         //and tracker
-        let mut memory: Option<ShipMemory> = None;
-        let mut tracker = Tracker::new(&config.map);
+        let mut tracker = Tracker::new(&self.configs.as_ref().unwrap().map);
 
         //game loop, routes each incoming message
         while let CommsOutcome::Success(Some(msg)) = self.channels.receive_from_admiralty() {
@@ -94,26 +108,28 @@ impl ship_trait::ShipTrait<DefaultMap> for ClionsShip {
 
                 AdmiraltyToShip::RoundOpen { round, token, view, .. } => {
                     // On first round creates the memory.
-                    if memory.is_none() {
-                        memory = create_memory(&view);
+                    if self.memory.is_none() {
+                        self.memory = create_memory(&view);
                     }
 
                     // Updates memory and tracker on all rounds.
-                    if let Some(mem) = &mut memory {
+                    if let Some(mem) = &mut self.memory {
                         update_memory(mem, &mut tracker, &view);
                     }
 
-                    // Placeholder for choosing a decision.
-                    let decision = match &memory {
-                        Some(mem) => decide(mem, &tracker),
-                        None => Decision::Hold,
-                    };
+                    let optimal_action = self.controller.get_optimal_move(
+                        self.memory.as_ref().unwrap(),
+                        &tracker,
+                        &view,
+                        &self.configs.as_ref().unwrap().params,
+                        &self.configs.as_ref().unwrap().map,
+                    );
 
-                    self.submit(round, token, to_action(decision));
+                    self.submit(round, token, to_action(optimal_action));
                 }
 
                 AdmiraltyToShip::RoundResult { events, .. } => {
-                    if let Some(mem) = &mut memory {
+                    if let Some(mem) = &mut self.memory {
                         read_events(mem, &events);
                     }
                 }

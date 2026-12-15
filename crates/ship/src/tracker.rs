@@ -1,14 +1,15 @@
 // remember the places where the treasure can be
 
+use clions_map::clions_map::ClionsMap;
 use clues::Clue;
-use geometry::{Cell, DefaultMap, Map, Terrain};
+use geometry::{Cell, Map, Terrain};
 
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct Tracker {
     possibilities: Vec<Cell>,
 }
 //sees if a cell can hold treasure
-fn possible(map: &DefaultMap, cell: Cell) -> bool {
+fn possible(map: &ClionsMap, cell: Cell) -> bool {
     if map.terrain(cell) != Some(Terrain::Clear) {
         return false;
     }
@@ -26,7 +27,7 @@ fn possible(map: &DefaultMap, cell: Cell) -> bool {
 }
 
 impl Tracker {
-    pub fn new(map: &DefaultMap) -> Self {
+    pub fn new(map: &ClionsMap) -> Self {
         let center = Cell { q: 0, r: 0 };
         let mut possibilities = Vec::new();
         for cell in center.disc(map.radius()) {
@@ -81,8 +82,9 @@ impl Tracker {
 #[cfg(test)]
 mod test {
     use super::Tracker;
+    use clions_map::clions_map::ClionsMap;
     use clues::Clue;
-    use geometry::{Cell, DefaultMap, Terrain};
+    use geometry::{Cell, Terrain};
 
     const RADIUS: u32 = 10;
     const CENTER: Cell = Cell { q: 0, r: 0 };
@@ -90,7 +92,7 @@ mod test {
     const EAST_2: Cell = Cell { q: 2, r: 0 };
 
     // clear water everywhere else
-    fn sea(not_sea: &[Cell], terrain: Terrain) -> DefaultMap {
+    fn sea(not_sea: &[Cell], terrain: Terrain) -> ClionsMap {
         let mut cells = Vec::new();
         for cell in CENTER.disc(RADIUS) {
             if not_sea.contains(&cell.clone()) {
@@ -99,7 +101,7 @@ mod test {
                 cells.push((cell, Terrain::Clear));
             }
         }
-        DefaultMap::try_new(RADIUS, cells).unwrap()
+        ClionsMap::try_new_cells(RADIUS, cells).unwrap()
     }
 
     // an island clue keeps only the cells where valid

@@ -3,11 +3,18 @@ use crate::magi_system::balthasar::Balthasar;
 use crate::magi_system::casper::Casper;
 use crate::magi_system::magi::Magi;
 use crate::magi_system::melchior::Melchior;
+use crate::magi_system::shipviewsnapshot::ShipViewSnapshot;
 
 use crate::magi_system::results_personalities::*;
 
+use crate::ship_memory::ShipMemory;
+use crate::tracker::Tracker;
+
+use views::{ShipStatus, ShipView};
+
+use clions_map::clions_map::ClionsMap;
 use geometry::Cell;
-use shared::{IslandId, ShipId};
+use shared::{IslandId, Params, ShipId};
 
 pub struct Controller {
     mel: Melchior,
@@ -24,20 +31,27 @@ impl Controller {
         }
     }
 
-    fn calculate_action(&mut self) -> ActionType {
+    fn calculate_action(
+        &mut self,
+        mem: &ShipMemory,
+        tracker: &Tracker,
+        view: &ShipViewSnapshot,
+        params: &Params,
+        map: &ClionsMap,
+    ) -> ActionType {
         let (mel_res, cas_res, bal_res) = std::thread::scope(|s| {
             let mel = s.spawn(|| {
-                self.mel.make_decision();
+                self.mel.make_decision(mem, tracker, view, params, map);
                 return self.mel.evaluate_action_type();
             });
 
             let cas = s.spawn(|| {
-                self.cas.make_decision();
+                self.cas.make_decision(mem, tracker, view, params, map);
                 return self.cas.evaluate_action_type();
             });
 
             let bal = s.spawn(|| {
-                self.bal.make_decision();
+                self.bal.make_decision(mem, tracker, view, params, map);
                 return self.bal.evaluate_action_type();
             });
 
@@ -73,8 +87,15 @@ impl Controller {
         return ShipId(0);
     }
 
-    pub fn get_optimal_move(&mut self) -> decision::Decision {
-        let decided_action = self.calculate_action();
+    pub fn get_optimal_move(
+        &mut self,
+        mem: &ShipMemory,
+        tracker: &Tracker,
+        view: &ShipView,
+        params: &Params,
+        map: &ClionsMap,
+    ) -> decision::Decision {
+        let decided_action = self.calculate_action(mem, tracker, &ShipViewSnapshot::from_view(view), params, map);
 
         match decided_action {
             ActionType::AskClue => {
