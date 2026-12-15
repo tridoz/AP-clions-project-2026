@@ -9,7 +9,8 @@ pub trait Magi {
 
     fn actions_map(&self) -> &ActionPersonalityMap;
 
-    fn evaluate_action_type(&mut self) -> &EvaluatedResults;
+    fn evaluate_action_type(&mut self) -> &Option<MagiDecision>;
+
     fn evaluate_cell_to_move(&mut self) -> Option<Cell>;
 
     fn evaluate_island_to_moor(&mut self) -> Option<IslandId>;

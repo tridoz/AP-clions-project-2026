@@ -15,6 +15,8 @@ pub struct Casper {
     target_cell: Option<Cell>,
     target_island: Option<IslandId>,
     target_ship: Option<ShipId>,
+
+    decision: Option<MagiDecision>,
 }
 
 impl Casper {
@@ -70,6 +72,7 @@ impl Casper {
             target_cell: None,
             target_island: None,
             target_ship: None,
+            decision: None,
         }
     }
 }
@@ -397,7 +400,7 @@ impl Magi for Casper {
             .set(ActionType::Hold, if has_useful_action { 0.0 } else { 1.0 });
     }
 
-    fn evaluate_action_type(&mut self) -> &EvaluatedResults {
+    fn evaluate_action_type(&mut self) -> &Option<MagiDecision> {
         for (action, traits) in &self.action_map.map {
             let mut sum: f64 = 0.0;
             for trait_ in traits.traits.iter() {
@@ -406,7 +409,14 @@ impl Magi for Casper {
             self.evaluated_results.set(*action, sum);
         }
 
-        &self.evaluated_results
+        self.decision = Some(MagiDecision {
+            results: self.evaluated_results.clone(),
+            target_cell: self.target_cell,
+            target_island: self.target_island,
+            target_ship: self.target_ship,
+        });
+
+        return &self.decision;
     }
 
     fn evaluate_cell_to_move(&mut self) -> Option<Cell> {
