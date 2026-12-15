@@ -59,15 +59,10 @@ fn find_islands(map: &impl Map) -> HashMap<IslandId, Vec<Cell>> {
 }
 
 /// Finds a path from the starting cell to each island using A*.
-pub fn test_find_path(map: &ClionsMap) -> Vec<Vec<MovementStep>> {
+pub fn test_find_path(start: Cell, map: &ClionsMap) -> HashMap<IslandId, Vec<MovementStep>> {
     let islands = find_islands(map);
 
-    let start = Cell { q: 0, r: 0 }
-        .disc(map.radius())
-        .find(|&cell| map.terrain(cell) == Some(Terrain::Clear))
-        .unwrap();
-
-    let mut paths = Vec::new();
+    let mut paths: HashMap<IslandId, Vec<MovementStep>> = HashMap::new();
 
     for (id, cells) in &islands {
         match find_path_astar_to_any(map, start, cells, 42, 0) {
@@ -91,7 +86,7 @@ pub fn test_find_path(map: &ClionsMap) -> Vec<Vec<MovementStep>> {
                     id
                 );
 
-                paths.push(path);
+                paths.insert(*id, path);
             }
 
             None => {
@@ -101,6 +96,61 @@ pub fn test_find_path(map: &ClionsMap) -> Vec<Vec<MovementStep>> {
     }
 
     paths
+}
+
+pub fn make_island_vitising_order(map: &ClionsMap, ship_position: Cell) -> Vec<(IslandId, Vec<MovementStep>)> {
+    let islands = find_islands(map);
+
+    let mut distances = Vec::new();
+
+    for (id, cells) in &islands {
+        let start = *cells.first().unwrap();
+        let paths = test_find_path(start, &map);
+
+        distances.push((*id, paths));
+    }
+
+    let importance = calculate_importance(&distances);
+
+    let mut island_order: Vec<IslandId> = islands.keys().copied().collect();
+
+    island_order.sort_by(|a, b| importance[b].total_cmp(&importance[a]));
+
+    let mut visiting_order = Vec::new();
+
+    let mut current_position = ship_position;
+    let mut current_round = 0;
+
+    for id in island_order {
+        let target_cells = islands.get(&id).unwrap();
+
+        let path = find_path_astar_to_any(map, current_position, target_cells, 42, current_round)
+            .expect("Could not find path to island");
+
+        let last_step = path.last().unwrap();
+
+        current_position = last_step.next_cell;
+        current_round += path.len() as u32;
+
+        visiting_order.push((id, path));
+    }
+
+    visiting_order
+}
+fn calculate_importance(distances: &[(IslandId, HashMap<IslandId, Vec<MovementStep>>)]) -> HashMap<IslandId, f64> {
+    let mut importance = HashMap::new();
+
+    for (id, paths) in distances {
+        let score: f64 = paths
+            .values()
+            .filter(|path| !path.is_empty())
+            .map(|path| 1.0 / path.len() as f64)
+            .sum();
+
+        importance.insert(*id, score);
+    }
+
+    importance
 }
 
 /// Finds the shortest valid path using A* to a single target.
@@ -122,7 +172,7 @@ pub fn find_path_astar_to_any(
     seed: u64,
     start_round: u32,
 ) -> Option<Vec<MovementStep>> {
-    if map.terrain(start) != Some(Terrain::Clear) || start_round >= MAX_ROUNDS || targets.is_empty() {
+    if start_round >= MAX_ROUNDS || targets.is_empty() {
         return None;
     }
 

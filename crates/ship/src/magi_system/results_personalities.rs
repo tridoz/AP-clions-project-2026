@@ -1,3 +1,5 @@
+use geometry::Cell;
+use shared::{IslandId, ShipId};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -318,11 +320,13 @@ impl ActionPersonalityMap {
     }
 }
 
+#[derive(Clone)]
 pub struct Result {
     pub action_type: ActionType,
     pub value: f64,
 }
 
+#[derive(Clone)]
 pub struct EvaluatedResults {
     pub results: Vec<Result>,
 }
@@ -439,4 +443,12 @@ impl ChoosenResults {
     pub fn get(&self, action: ActionType) -> Option<f64> {
         self.results.iter().find(|r| r.action_type == action).map(|r| r.value)
     }
+}
+
+pub struct MagiDecision {
+    pub results: EvaluatedResults,
+
+    pub target_cell: Option<Cell>,
+    pub target_island: Option<IslandId>,
+    pub target_ship: Option<ShipId>,
 }
