@@ -1,8 +1,0 @@
-pub mod shipviewsnapshot;
-pub mod balthasar;
-pub mod casper;
-pub mod controller;
-pub mod magi;
-pub mod melchior;
-pub mod pathfinding;
-pub mod results_personalities;

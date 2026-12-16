@@ -16,7 +16,7 @@ use crate::decision::Decision;
 use crate::ship_memory::ShipMemory;
 use crate::tracker::Tracker;
 
-use crate::magi_system::controller::Controller;
+use crate::magi_system_2::controller::Controller;
 
 //these 4 are fixed throught the entire game
 #[derive(Clone)]
@@ -60,12 +60,16 @@ impl ClionsShip {
 impl ship_trait::ShipTrait<ClionsMap> for ClionsShip {
     //initializing the ship, populating the struct with the passed channels endpoints
     fn new(channels: ShipChannelManager<ClionsMap>) -> Self {
-        return Self {
-            channels: channels,
+        let mut controller = Controller::new();
+
+        controller.enable_gui();
+
+        Self {
+            channels,
             memory: None,
-            controller: Controller::new(),
+            controller,
             configs: None,
-        };
+        }
     }
 
     fn run(&mut self) {
@@ -117,20 +121,36 @@ impl ship_trait::ShipTrait<ClionsMap> for ClionsShip {
                         update_memory(mem, &mut tracker, &view);
                     }
 
+                    let config = self.configs.as_ref().unwrap();
+
                     let optimal_action = self.controller.get_optimal_move(
                         self.memory.as_ref().unwrap(),
                         &tracker,
                         &view,
-                        &self.configs.as_ref().unwrap().params,
-                        &self.configs.as_ref().unwrap().map,
+                        &config.params,
+                        &config.map,
+                        config.id,
+                        config.weather_seed,
+                        round,
                     );
 
                     self.submit(round, token, to_action(optimal_action));
                 }
 
-                AdmiraltyToShip::RoundResult { events, .. } => {
-                    if let Some(mem) = &mut self.memory {
-                        read_events(mem, &events);
+                AdmiraltyToShip::RoundResult {
+                    round,
+                    events,
+                    rejected,
+                    ..
+                } => {
+                    self.controller.on_events(&events);
+
+                    if let Some(memory) = self.memory.as_mut() {
+                        read_events(memory, &events);
+
+                        if let Some(rejection) = rejected {
+                            self.controller.on_rejection(rejection, round, memory);
+                        }
                     }
                 }
 
@@ -179,13 +199,17 @@ fn update_memory(memory: &mut ShipMemory, tracker: &mut Tracker, view: &ShipView
 fn read_events(memory: &mut ShipMemory, events: &[Event]) {
     for event in events {
         match event {
-            Event::Moored { island } => memory.set_moored_island(Some(*island)),
+            Event::Moored { island } => {
+                memory.set_moored_island(Some(*island));
+            }
+
             Event::Answered {
                 island,
-                //only when the full clue is recived (island sends NothingMore)
-                //we can add it to visited_islands list
                 answer: IslandResponse::NothingMore,
-            } => memory.add_visited_islands(*island),
+            } => {
+                memory.add_visited_islands(*island);
+            }
+
             _ => {}
         }
     }

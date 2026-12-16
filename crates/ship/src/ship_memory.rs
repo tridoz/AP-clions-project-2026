@@ -23,6 +23,12 @@ impl ShipMemory {
         }
     }
 
+    pub fn add_visited_islands(&mut self, island: IslandId) {
+        if !self.visited_islands.contains(&island) {
+            self.visited_islands.push(island);
+        }
+    }
+
     pub fn position(&self) -> Cell {
         self.position
     }
@@ -55,11 +61,5 @@ impl ShipMemory {
 
     pub fn visited_islands(&self) -> &Vec<IslandId> {
         &self.visited_islands
-    }
-
-    pub fn add_visited_islands(&mut self, island: IslandId) {
-        if !self.visited_islands().contains(&island.clone()) {
-            self.visited_islands.push(island);
-        }
     }
 }

@@ -9,4 +9,4 @@ pub mod route;
 pub mod ship_memory;
 pub mod tracker;
 
-pub mod magi_system;
+pub mod magi_system_2;
